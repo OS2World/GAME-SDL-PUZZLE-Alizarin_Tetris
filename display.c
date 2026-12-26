@@ -68,8 +68,8 @@ clear_screen_to_flame(void)
     all.w = screen->w;
     all.h = screen->h;
 
-    SDL_FillRect(widget_layer, &all, int_black);
-    SDL_FillRect(screen, &all, int_black);
+    SDL_FillSurfaceRect(widget_layer, &all, int_black);
+    SDL_FillSurfaceRect(screen, &all, int_black);
     SDL_BlitSafe(flame_layer, NULL, screen, NULL);
     SDL_UpdateSafe(screen, 1, &all);
 }
@@ -84,38 +84,38 @@ setup_colors(SDL_Surface *screen)
     int i = 0;
 
     color_white.r = color_white.g = color_white.b = 0xFF;
-    color_white.unused = 0;
+    color_white.a = 0;
 
-    color_black.r = color_black.g = color_black.b = color_black.unused = 0;
+    color_black.r = color_black.g = color_black.b = color_black.a = 0;
 
-    color_red.r = 0xFF; color_red.g = color_red.b = color_red.unused = 0;
+    color_red.r = 0xFF; color_red.g = color_red.b = color_red.a = 0;
 
-    color_blue.b = 0xFF; color_blue.r = color_blue.g = color_blue.unused = 0;
+    color_blue.b = 0xFF; color_blue.r = color_blue.g = color_blue.a = 0;
 
     color_purple.b = 128; color_purple.r = 128; color_purple.g = 64;
-	color_purple.unused = 0;
+	color_purple.a = 0;
 
-    int_black = SDL_MapRGB(screen->format, 0, 0, 0);
+    int_black = SDL_MapSurfaceRGB(screen, 0, 0, 0);
 
     /* find the darkest black that is different from "all black" */
     do {
 	i++;
-	int_solid_black = SDL_MapRGB(screen->format, i, i, i);
+	int_solid_black = SDL_MapSurfaceRGB(screen, i, i, i);
     } while (int_black == int_solid_black && i < 255);
     /* couldn't find one?! */
     if (i == 255) {
 	Debug("*** Warning: transparency is compromised by RGB format.\n");
-	int_solid_black = SDL_MapRGB(screen->format, 1, 1, 1);
+	int_solid_black = SDL_MapSurfaceRGB(screen, 1, 1, 1);
     } else if (i != 1)
 	Debug("*** Note: First non-black color found at magnitude %d.\n",i);
 
-    int_white = SDL_MapRGB(screen->format, 255, 255, 255);
-    int_grey  = SDL_MapRGB(screen->format, 128, 128, 128);
-    int_blue  = SDL_MapRGB(screen->format, 0, 0, 255);
-    int_med_blue = SDL_MapRGB(screen->format, 0, 0, 0);
-    int_dark_blue  = SDL_MapRGB(screen->format, 0, 0, 128);
-    int_purple  = SDL_MapRGB(screen->format, 128, 64, 128);
-    int_dark_purple  = SDL_MapRGB(screen->format, 64, 32, 64);
+    int_white = SDL_MapSurfaceRGB(screen, 255, 255, 255);
+    int_grey  = SDL_MapSurfaceRGB(screen, 128, 128, 128);
+    int_blue  = SDL_MapSurfaceRGB(screen, 0, 0, 255);
+    int_med_blue = SDL_MapSurfaceRGB(screen, 0, 0, 0);
+    int_dark_blue  = SDL_MapSurfaceRGB(screen, 0, 0, 128);
+    int_purple  = SDL_MapSurfaceRGB(screen, 128, 64, 128);
+    int_dark_purple  = SDL_MapSurfaceRGB(screen, 64, 32, 64);
 }
 
 /***************************************************************************
@@ -162,8 +162,8 @@ draw_string(char *text, SDL_Color sc, int x, int y, int flags)
     if (flags & DRAW_ABOVE)
 	r.y -= (r.h);
     if (flags & DRAW_CLEAR) {
-	SDL_FillRect(widget_layer, &r, int_black);
-	SDL_FillRect(screen, &r, int_black);
+	SDL_FillSurfaceRect(widget_layer, &r, int_black);
+	SDL_FillSurfaceRect(screen, &r, int_black);
     }
 
     SDL_BlitSafe(text_surface, NULL, widget_layer, &r);
@@ -172,7 +172,7 @@ draw_string(char *text, SDL_Color sc, int x, int y, int flags)
     if (flags & DRAW_UPDATE)
 	SDL_UpdateSafe(screen, 1, &r);
 
-    SDL_FreeSurface(text_surface);
+    SDL_DestroySurface(text_surface);
     return r.h;
 }
 
@@ -206,11 +206,11 @@ give_notice(char *s, int quit_possible)
 	    128 + 30, DRAW_CENTER | DRAW_UPDATE);
     while (1) {
 	poll_and_flame(&event);
-	if (event.type == SDL_KEYDOWN &&
-		event.key.keysym.sym == 'q') 
+	if (event.type == SDL_EVENT_KEY_DOWN &&
+		event.key.key == 'q') 
 	    return 1;
-	if (event.type == SDL_KEYDOWN &&
-		event.key.keysym.sym == 'g')
+	if (event.type == SDL_EVENT_KEY_DOWN &&
+		event.key.key == 'g')
 	    return 0;
     } 
 }
@@ -224,42 +224,42 @@ load_adjust_symbols()
 {
     SDL_Surface *bitmap = SDL_LoadBMP("graphics/Level-Up.bmp");
     if (!bitmap) PANIC("Could not load [graphics/Level-Up.bmp]");
-    if (bitmap->format->palette != NULL ) {
-	SDL_SetColors(screen, bitmap->format->palette->colors, 0,
-		bitmap->format->palette->ncolors);
+    if (SDL_GetSurfacePalette(bitmap) != NULL ) {
+	SDL_SetColors(screen, SDL_GetSurfacePalette(bitmap)->colors, 0,
+		SDL_GetSurfacePalette(bitmap)->ncolors);
     }
     adjust_symbol[0] = SDL_DisplayFormat(bitmap);
     if (!adjust_symbol[0]) 
 	PANIC("Can not convert [graphics/Level-Up.bmp] to hardware format");
-    SDL_SetColorKey(adjust_symbol[0], SDL_SRCCOLORKEY,
-	    SDL_MapRGB(screen->format, 0, 0, 0));
-    SDL_FreeSurface(bitmap);
+    SDL12_SetColorKey(adjust_symbol[0], SDL_SRCCOLORKEY,
+	    SDL_MapSurfaceRGB(screen, 0, 0, 0));
+    SDL_DestroySurface(bitmap);
 
     bitmap = SDL_LoadBMP("graphics/Level-Medium.bmp");
     if (!bitmap) PANIC("Could not load [graphics/Level-Medium.bmp]");
-    if (bitmap->format->palette != NULL ) {
-	SDL_SetColors(screen, bitmap->format->palette->colors, 0,
-		bitmap->format->palette->ncolors);
+    if (SDL_GetSurfacePalette(bitmap) != NULL ) {
+	SDL_SetColors(screen, SDL_GetSurfacePalette(bitmap)->colors, 0,
+		SDL_GetSurfacePalette(bitmap)->ncolors);
     }
     adjust_symbol[1] = SDL_DisplayFormat(bitmap);
     if (!adjust_symbol[1]) 
 	PANIC("Can not convert [graphics/Level-Medium.bmp] to hardware format");
-    SDL_SetColorKey(adjust_symbol[1], SDL_SRCCOLORKEY,
-	    SDL_MapRGB(screen->format, 0, 0, 0));
-    SDL_FreeSurface(bitmap);
+    SDL12_SetColorKey(adjust_symbol[1], SDL_SRCCOLORKEY,
+	    SDL_MapSurfaceRGB(screen, 0, 0, 0));
+    SDL_DestroySurface(bitmap);
 
     bitmap = SDL_LoadBMP("graphics/Level-Down.bmp");
     if (!bitmap) PANIC("Could not load [graphics/Level-Down.bmp]");
-    if (bitmap->format->palette != NULL ) {
-	SDL_SetColors(screen, bitmap->format->palette->colors, 0,
-		bitmap->format->palette->ncolors);
+    if (SDL_GetSurfacePalette(bitmap) != NULL ) {
+	SDL_SetColors(screen, SDL_GetSurfacePalette(bitmap)->colors, 0,
+		SDL_GetSurfacePalette(bitmap)->ncolors);
     }
     adjust_symbol[2] = SDL_DisplayFormat(bitmap);
     if (!adjust_symbol[2]) 
 	PANIC("Can not convert [graphics/Level-Down.bmp] to hardware format");
-    SDL_SetColorKey(adjust_symbol[2], SDL_SRCCOLORKEY,
-	    SDL_MapRGB(screen->format, 0, 0, 0));
-    SDL_FreeSurface(bitmap);
+    SDL12_SetColorKey(adjust_symbol[2], SDL_SRCCOLORKEY,
+	    SDL_MapSurfaceRGB(screen, 0, 0, 0));
+    SDL_DestroySurface(bitmap);
 
     Assert(adjust_symbol[0]->h == adjust_symbol[1]->h);
     Assert(adjust_symbol[1]->h == adjust_symbol[2]->h);
@@ -279,8 +279,8 @@ draw_bordered_rect(SDL_Rect *orig, SDL_Rect *border, int thick)
     border->w = orig->w + thick * 2;
     border->h = orig->h + thick * 2;
 
-    SDL_FillRect(widget_layer, border, int_border_color);
-    SDL_FillRect(widget_layer, orig, int_solid_black);
+    SDL_FillSurfaceRect(widget_layer, border, int_border_color);
+    SDL_FillSurfaceRect(widget_layer, orig, int_solid_black);
 
     /* unchanged: SDL_BlitSafe(flame_layer, NULL, screen, &r); */
     SDL_BlitSafe(widget_layer, border, screen, border);
@@ -304,8 +304,8 @@ draw_pre_bordered_rect(SDL_Rect *border, int thick)
     orig.w = border->w - thick * 2;
     orig.h = border->h - thick * 2;
 
-    SDL_FillRect(widget_layer, border, int_border_color);
-    SDL_FillRect(widget_layer, &orig, int_solid_black);
+    SDL_FillSurfaceRect(widget_layer, border, int_border_color);
+    SDL_FillSurfaceRect(widget_layer, &orig, int_solid_black);
 
     /* unchanged: SDL_BlitSafe(flame_layer, NULL, screen, &r); */
     SDL_BlitSafe(widget_layer, border, screen, border);
@@ -326,17 +326,17 @@ setup_layers(SDL_Surface * screen)
 	 screen->w, screen->h, 8, 0, 0, 0, 0);
     widget_layer = SDL_CreateRGBSurface
 	(SDL_HWSURFACE|SDL_SRCCOLORKEY,
-	 screen->w, screen->h, screen->format->BitsPerPixel, 
-	 screen->format->Rmask, screen->format->Gmask, 
-	 screen->format->Bmask, screen->format->Amask);
-    if (SDL_SetColorKey(widget_layer, SDL_SRCCOLORKEY, 
-		SDL_MapRGB(widget_layer->format, 0, 0, 0)))
-	PANIC("SDL_SetColorKey failed on the widget layer.");
+	 screen->w, screen->h, SDL_BITSPERPIXEL(screen->format), 
+	 SDL_GetPixelFormatDetails(screen->format)->Rmask, SDL_GetPixelFormatDetails(screen->format)->Gmask, 
+	 SDL_GetPixelFormatDetails(screen->format)->Bmask, SDL_GetPixelFormatDetails(screen->format)->Amask);
+    if (SDL12_SetColorKey(widget_layer, SDL_SRCCOLORKEY, 
+		SDL_MapSurfaceRGB(widget_layer, 0, 0, 0)))
+	PANIC("SDL_SetSurfaceColorKey failed on the widget layer.");
 
-    if (int_black != SDL_MapRGB(widget_layer->format, 0, 0, 0)) {
+    if (int_black != SDL_MapSurfaceRGB(widget_layer, 0, 0, 0)) {
 	Debug("*** Warning: screen and widget layer have different RGB format.\n");
     }
-    if (int_black != SDL_MapRGB(flame_layer->format, 0, 0, 0)) {
+    if (int_black != SDL_MapSurfaceRGB(flame_layer, 0, 0, 0)) {
 	Debug("*** Warning: screen and flame layer have different RGB format.\n");
     }
 
@@ -344,8 +344,8 @@ setup_layers(SDL_Surface * screen)
     all.w = screen->w;
     all.h = screen->h;
 
-    SDL_FillRect(widget_layer, &all, int_black);
-    SDL_FillRect(flame_layer, &all, int_solid_black);
+    SDL_FillSurfaceRect(widget_layer, &all, int_black);
+    SDL_FillSurfaceRect(flame_layer, &all, int_solid_black);
 }
 
 /***************************************************************************
@@ -413,8 +413,8 @@ draw_background(SDL_Surface *screen, int blockWidth, Grid g[],
 
 	if (gametype == DEMO) {
 	    char buf[1024];
-	    SDL_FillRect(widget_layer, &layout.name[i], int_black);
-	    SDL_FillRect(screen, &layout.name[i], int_black);
+	    SDL_FillSurfaceRect(widget_layer, &layout.name[i], int_black);
+	    SDL_FillSurfaceRect(screen, &layout.name[i], int_black);
 	    sprintf(buf,"Demo (%s)",name[i]);
 	    draw_string(buf, color_blue, layout.grid_border[i].x +
 		    layout.grid_border[i].w/2, layout.grid_border[i].y +
@@ -430,8 +430,8 @@ draw_background(SDL_Surface *screen, int blockWidth, Grid g[],
 	layout.score[i].w = layout.grid_border[i].w;
 	layout.score[i].y = 0;
 	layout.score[i].h = layout.grid_border[i].y;
-	SDL_FillRect(widget_layer, &layout.score[i], int_black);
-	SDL_FillRect(screen, &layout.score[i], int_black);
+	SDL_FillSurfaceRect(widget_layer, &layout.score[i], int_black);
+	SDL_FillSurfaceRect(screen, &layout.score[i], int_black);
 
 	sprintf(buf,"Level %d, Score:",level[i]);
 	draw_string(buf, color_blue, layout.grid_border[i].x,
@@ -504,8 +504,8 @@ draw_background(SDL_Surface *screen, int blockWidth, Grid g[],
 	    layout.adjust[0].symbol[i].x = (screen->w - 3*adjust_symbol[i]->w)/2;
 	    layout.adjust[0].symbol[i].y = 
 		layout.time_border.y+layout.time_border.h + i * adjust_symbol[i]->h;
-	    SDL_FillRect(widget_layer, &layout.adjust[0].symbol[i], int_black);
-	    SDL_FillRect(screen, &layout.adjust[0].symbol[i], int_black);
+	    SDL_FillSurfaceRect(widget_layer, &layout.adjust[0].symbol[i], int_black);
+	    SDL_FillSurfaceRect(screen, &layout.adjust[0].symbol[i], int_black);
 	    if (my_adj[i] != -1) 
 		SDL_BlitSafe(adjust_symbol[my_adj[i]], NULL, widget_layer, 
 			&layout.adjust[0].symbol[i]);
@@ -514,8 +514,8 @@ draw_background(SDL_Surface *screen, int blockWidth, Grid g[],
 	    layout.adjust[1].symbol[i].x = (screen->w)/2 + adjust_symbol[i]->w/2;
 	    layout.adjust[1].symbol[i].y = 
 		layout.time_border.y+layout.time_border.h + i * adjust_symbol[i]->h;
-	    SDL_FillRect(widget_layer, &layout.adjust[1].symbol[i], int_black);
-	    SDL_FillRect(screen, &layout.adjust[1].symbol[i], int_black);
+	    SDL_FillSurfaceRect(widget_layer, &layout.adjust[1].symbol[i], int_black);
+	    SDL_FillSurfaceRect(screen, &layout.adjust[1].symbol[i], int_black);
 	    if (their_adj[i] != -1) 
 		SDL_BlitSafe(adjust_symbol[their_adj[i]], NULL, widget_layer, 
 			&layout.adjust[1].symbol[i]);
@@ -529,8 +529,8 @@ draw_background(SDL_Surface *screen, int blockWidth, Grid g[],
 		2 * adjust_symbol[i]->w;
 	    layout.adjust[0].symbol[i].y = 
 		layout.time_border.y +layout.time_border.h+ i * adjust_symbol[i]->h;
-	    SDL_FillRect(widget_layer, &layout.adjust[0].symbol[i], int_black);
-	    SDL_FillRect(screen, &layout.adjust[0].symbol[i], int_black);
+	    SDL_FillSurfaceRect(widget_layer, &layout.adjust[0].symbol[i], int_black);
+	    SDL_FillSurfaceRect(screen, &layout.adjust[0].symbol[i], int_black);
 	    if (my_adj[i] != -1) 
 		SDL_BlitSafe(adjust_symbol[my_adj[i]], NULL, widget_layer, 
 			&layout.adjust[0].symbol[i]);
@@ -627,8 +627,8 @@ draw_pause(int on)
 	    }
 	}
     } else {
-	SDL_FillRect(widget_layer, &layout.pause, int_black);
-	SDL_FillRect(screen, &layout.pause, int_black);
+	SDL_FillSurfaceRect(widget_layer, &layout.pause, int_black);
+	SDL_FillSurfaceRect(screen, &layout.pause, int_black);
 	SDL_BlitSafe(flame_layer, &layout.pause, screen, &layout.pause);
 	/* no need to paste over it with the widget layer: we know it to
 	 * be all transparent */
@@ -638,11 +638,11 @@ draw_pause(int on)
 	    if (layout.grid[i].w) {
 		SDL_BlitSafe(widget_layer, &layout.grid[i], screen,
 			&layout.grid[i]);
-		SDL_FillRect(widget_layer, &layout.grid[i], int_solid_black);
+		SDL_FillSurfaceRect(widget_layer, &layout.grid[i], int_solid_black);
 
 		SDL_BlitSafe(widget_layer, &layout.next_piece[i], screen,
 			&layout.next_piece[i]);
-		SDL_FillRect(widget_layer, &layout.next_piece[i], int_solid_black);
+		SDL_FillSurfaceRect(widget_layer, &layout.next_piece[i], int_solid_black);
 	    }
     }
 }
@@ -689,7 +689,7 @@ draw_clock(int seconds)
     layout.time.w = w * 5;
     layout.time.h = h;
 
-    SDL_FillRect(widget_layer, &layout.time, int_solid_black); 
+    SDL_FillSurfaceRect(widget_layer, &layout.time, int_solid_black); 
 
     if (strlen(buf) > 5)
 	sprintf(buf,"----");

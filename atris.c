@@ -11,9 +11,14 @@
 #include <stdarg.h>
 #include <sys/stat.h>
 
-#include "SDL/SDL.h"
-#include "SDL/SDL_main.h"
-#include "SDL/SDL_ttf.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include <SDL3/SDL.h>
+#include "sdl12_compat.h"
+#include <SDL3/SDL_main.h>
+#include <SDL3_ttf/SDL_ttf.h>
 
 #if HAVE_SYS_SOCKET_H
 #	include <sys/socket.h>
@@ -67,7 +72,7 @@ Panic(const char *func, const char *file, char *fmt, ...)
 #endif
   printf("\n\nlibc error %3d| %s\n",errno,strerror(errno));
   printf(    "SDL error     | %s\n",SDL_GetError());
-  SDL_CloseAudio();
+  /* the audio stream is closed by SDL_Quit() */;
   exit(1);
 }
 
@@ -588,8 +593,8 @@ play_NETWORK(color_styles cs, piece_styles ps, sound_styles ss,
 
 	do {
 	    sock = Server_AwaitConnection(7741);
-	    if (sock == -1 && SDL_PollEvent(&event) && event.type == SDL_KEYDOWN)
-		if (event.key.keysym.sym == SDLK_q)
+	    if (sock == -1 && SDL_PollEvent(&event) && event.type == SDL_EVENT_KEY_DOWN)
+		if (event.key.key == SDLK_Q)
 		    goto done;
 	} while (sock == -1);
     } else { /* client */
@@ -598,8 +603,8 @@ play_NETWORK(color_styles cs, piece_styles ps, sound_styles ss,
 	sock = -1;
 	for (i=0; i<5 && sock == -1; i++) {
 	    sock = Client_Connect(hostname,7741);
-	    if (sock == -1 && SDL_PollEvent(&event) && event.type == SDL_KEYDOWN && 
-		 event.key.keysym.sym == SDLK_q)
+	    if (sock == -1 && SDL_PollEvent(&event) && event.type == SDL_EVENT_KEY_DOWN && 
+		 event.key.key == SDLK_Q)
 		goto done;
 	    if (sock == -1) SDL_Delay(1000);
 	}
@@ -935,13 +940,13 @@ main(int argc, char *argv[])
 #endif
     parse_options(argc, argv);
 
-    if (SDL_Init(SDL_INIT_VIDEO)) 
+    if (!SDL_Init(SDL_INIT_VIDEO)) 
 	PANIC("SDL_Init failed!");
 
     /* Clean up on exit */
     atexit(SDL_Quit);
     /* Initialize the TTF library */
-    if ( TTF_Init() < 0 ) PANIC("TTF_Init failed!"); atexit(TTF_Quit);
+    if ( !TTF_Init() ) PANIC("TTF_Init failed!"); atexit(TTF_Quit);
     Debug("SDL initialized.\n");
 
     /* Initialize the display in a 640x480 native-depth mode */
@@ -950,9 +955,9 @@ main(int argc, char *argv[])
     screen = SDL_SetVideoMode(640, 480, Options.bpp_wanted, flags);
     if ( screen == NULL ) PANIC("Could not set 640x480 video mode");
     Debug("Video Mode: %d x %d @ %d bpp\n",
-	    screen->w, screen->h, screen->format->BitsPerPixel);
+	    screen->w, screen->h, SDL_BITSPERPIXEL(screen->format));
 
-    if (screen->format->BitsPerPixel <= 8) {
+    if (SDL_BITSPERPIXEL(screen->format) <= 8) {
 	PANIC("You need >256 colors to play atris");
     }
 
@@ -1108,7 +1113,7 @@ main(int argc, char *argv[])
 	 */
 	save_identity_file(id, NULL, 0);
     } /* end: while(choose_gametype() != -1) */
-    SDL_CloseAudio();
+    /* the audio stream is closed by SDL_Quit() */;
     TTF_CloseFont(sfont);
     TTF_CloseFont( font);
     TTF_CloseFont(lfont);

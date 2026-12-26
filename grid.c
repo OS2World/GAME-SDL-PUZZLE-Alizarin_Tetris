@@ -209,7 +209,7 @@ draw_grid(SDL_Surface *screen, color_style *cs, Grid *g, int draw)
 		    s.y = g->board.y + (j * cs->h);
 		    s.w = cs->w;
 		    s.h = cs->h;
-		    SDL_FillRect(screen, &s, int_solid_black);
+		    SDL_FillSurfaceRect(screen, &s, int_solid_black);
 		    GRID_SET(*g,i,j,0);
 		    GRID_CHANGED(*g,i,j) = 0;
 		} else {

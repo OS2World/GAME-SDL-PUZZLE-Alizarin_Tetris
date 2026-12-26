@@ -19,7 +19,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <errno.h>
-#include "SDL/SDL.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include <SDL3/SDL.h>
+#include "sdl12_compat.h"
 
 /* configure magic for string.h */
 #if STDC_HEADERS
@@ -112,7 +117,7 @@ extern Uint16 FastRandom(Uint16 range);
 	if (my_d->x + my_d->w > 640) my_d->w = 640-my_d->x; \
 	if (my_d->y + my_d->h > 480) my_d->h = 480-my_d->y; \
     } \
-    Assert(SDL_BlitSurface(a,my_b,c,my_d) == 0); }
+    Assert(SDL_BlitSurface(a,my_b,c,my_d)); }
 #define SDL_UpdateSafe(a,b,c) { SDL_Rect *my_c = c; \
     Assert(my_c); \
     if (my_c) { \

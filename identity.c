@@ -41,8 +41,8 @@ input_string(SDL_Surface *screen, int x, int y, int opaque)
     retval[0] = ' ';
     pos = 1;
 
-    SDL_GetRGB(text_color, screen->format, &tc.r, &tc.g, &tc.b);
-    SDL_GetRGB(cursor_color, screen->format, &cc.r, &cc.g, &cc.b);
+    SDL_GetRGB(text_color, SDL_GetPixelFormatDetails(screen->format), SDL_GetSurfacePalette(screen), &tc.r, &tc.g, &tc.b);
+    SDL_GetRGB(cursor_color, SDL_GetPixelFormatDetails(screen->format), SDL_GetSurfacePalette(screen), &cc.r, &cc.g, &cc.b);
 
     ctext = TTF_RenderText_Blended(font, "_", cc); Assert(ctext);
 
@@ -75,8 +75,8 @@ input_string(SDL_Surface *screen, int x, int y, int opaque)
 		    SDL_BlitSurface(ctext, NULL, screen, &rect);
 		    SDL_BlitSurface(ctext, NULL, widget_layer, &rect);
 		} else {
-		    SDL_FillRect(widget_layer, &rect, our_black);
-		    SDL_FillRect(screen, &rect, our_black);
+		    SDL_FillSurfaceRect(widget_layer, &rect, our_black);
+		    SDL_FillSurfaceRect(screen, &rect, our_black);
 		    SDL_BlitSurface(flame_layer, &rect, screen, &rect);
 		    SDL_BlitSurface(widget_layer, &rect, screen, &rect);
 		}
@@ -85,9 +85,9 @@ input_string(SDL_Surface *screen, int x, int y, int opaque)
 		blink = !blink;
 	    }
 	    if (SDL_PollEvent(&event)) {
-		if (event.type == SDL_KEYDOWN) {
+		if (event.type == SDL_EVENT_KEY_DOWN) {
 		    changed = 1;
-		    switch (event.key.keysym.sym) {
+		    switch (event.key.key) {
 			case SDLK_RETURN:
 			    return strdup(retval + 1);
 
@@ -97,19 +97,19 @@ input_string(SDL_Surface *screen, int x, int y, int opaque)
 
 			    rect.x = x;
 			    rect.w = text->w + ctext->w;
-			    SDL_FillRect(widget_layer, &rect, our_black);
-			    SDL_FillRect(screen, &rect, our_black);
+			    SDL_FillSurfaceRect(widget_layer, &rect, our_black);
+			    SDL_FillSurfaceRect(screen, &rect, our_black);
 			    SDL_BlitSurface(flame_layer, &rect, screen, &rect);
 			    SDL_BlitSurface(widget_layer, &rect, screen, &rect);
 			    SDL_UpdateSafe(screen, 1, &rect);
 			    break;
 
 			default:
-			    c = event.key.keysym.unicode;
+			    c = SDL12_Unicode(&event);
 			    if (c == 0) break;
 
-			    SDL_FillRect(widget_layer, &rect, our_black);
-			    SDL_FillRect(screen, &rect, our_black);
+			    SDL_FillSurfaceRect(widget_layer, &rect, our_black);
+			    SDL_FillSurfaceRect(screen, &rect, our_black);
 			    SDL_BlitSurface(flame_layer, &rect, screen, &rect);
 			    SDL_BlitSurface(widget_layer, &rect, screen, &rect);
 			    SDL_UpdateSafe(screen, 1, &rect);
@@ -121,7 +121,7 @@ input_string(SDL_Surface *screen, int x, int y, int opaque)
 		}
 	    } else atris_run_flame();
 	}
-	SDL_FreeSurface(text);
+	SDL_DestroySurface(text);
     }
 }
 

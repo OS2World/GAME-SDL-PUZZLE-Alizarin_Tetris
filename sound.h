@@ -8,8 +8,8 @@
 #ifndef __SOUND_H
 #define __SOUND_H
 
-#include <SDL/SDL_audio.h>
-#include <SDL/SDL_error.h>
+#include <SDL3/SDL_audio.h>
+#include <SDL3/SDL_error.h>
 
 #define MAX_MIXED_SAMPLES	32
 

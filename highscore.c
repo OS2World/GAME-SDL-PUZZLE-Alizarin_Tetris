@@ -274,7 +274,7 @@ void high_score_check(int level, int new_score)
   /* wait for any key */
   do {
       poll_and_flame(&event);
-  } while (event.type != SDL_KEYDOWN);
+  } while (event.type != SDL_EVENT_KEY_DOWN);
 }
 
 /*

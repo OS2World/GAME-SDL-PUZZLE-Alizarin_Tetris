@@ -32,6 +32,8 @@
 
 samples_to_be_played current;	/* what should we play now? */
 
+static SDL_AudioStream *audio_stream = NULL;	/* mixed by fill_audio() */
+
 char *sound_name[NUM_SOUND] = { /* english names */
     "thud", "clear1", "clear4", "levelup", "leveldown" , "garbage1", "clock"
 };
@@ -57,8 +59,7 @@ fill_audio(void *udata, Uint8 *stream, int len)
 		    current.sample[i].in_use = 0;
 		}
 		current.sample[i].delay = 0;
-		SDL_MixAudio(stream+current.sample[i].delay, 
-			current.sample[i].audio_data, diff, SDL_MIX_MAXVOLUME);
+		SDL_MixAudio(stream+current.sample[i].delay, current.sample[i].audio_data, SDL_AUDIO_U8, diff, 1.0f);
 		current.sample[i].audio_data += diff;
 		current.sample[i].pos += diff;
 	    } else {
@@ -69,13 +70,28 @@ fill_audio(void *udata, Uint8 *stream, int len)
 		    to_play = current.sample[i].len - current.sample[i].pos;
 		    current.sample[i].in_use = 0;
 		}
-		SDL_MixAudio(stream, current.sample[i].audio_data, 
-			to_play, SDL_MIX_MAXVOLUME);
+		SDL_MixAudio(stream, current.sample[i].audio_data, SDL_AUDIO_U8, to_play, 1.0f);
 		current.sample[i].audio_data += to_play;
 		current.sample[i].pos += to_play;
 	    }
 	} /* end: if in_use */
     return;
+}
+
+/* SDL3 asks for data through a stream: feed it with what fill_audio() mixes */
+static void SDLCALL
+feed_audio(void *udata, SDL_AudioStream *stream, int additional, int total)
+{
+    Uint8 buf[512];
+
+    (void)udata; (void)total;
+    while (additional > 0) {
+	int len = additional < (int)sizeof(buf) ? additional : (int)sizeof(buf);
+	memset(buf, 0x80, len);		/* U8 silence */
+	fill_audio(NULL, buf, len);
+	SDL_PutAudioStreamData(stream, buf, len);
+	additional -= len;
+    }
 }
 
 /***************************************************************************
@@ -105,14 +121,14 @@ play_sound_unless_already_playing(sound_style *ss, int which, int delay)
     for (i=0; i< MAX_MIXED_SAMPLES; i++) {
 	if (current.sample[i].in_use == 0) {
 	    /* found it! */
-	    SDL_LockAudio();
+	    if (audio_stream) SDL_LockAudioStream(audio_stream);
 	    current.sample[i].in_use = 1;
 	    current.sample[i].delay = delay;
 	    current.sample[i].len = ss->WAV[which].audio_len;
 	    current.sample[i].pos = 0;
 	    current.sample[i].audio_data = ss->WAV[which].audio_buf;
 	    current.sample[i].filename = ss->WAV[which].filename;
-	    SDL_UnlockAudio();
+	    if (audio_stream) SDL_UnlockAudioStream(audio_stream);
 	    /*
 	    Debug("Scheduled sound %d with delay %d\n",which,delay);
 	    */
@@ -163,14 +179,14 @@ play_sound(sound_style *ss, int which, int delay)
     for (i=0; i< MAX_MIXED_SAMPLES; i++) {
 	if (current.sample[i].in_use == 0) {
 	    /* found it! */
-	    SDL_LockAudio();
+	    if (audio_stream) SDL_LockAudioStream(audio_stream);
 	    current.sample[i].in_use = 1;
 	    current.sample[i].delay = delay;
 	    current.sample[i].len = ss->WAV[which].audio_len;
 	    current.sample[i].pos = 0;
 	    current.sample[i].audio_data = ss->WAV[which].audio_buf;
 	    current.sample[i].filename = ss->WAV[which].filename;
-	    SDL_UnlockAudio();
+	    if (audio_stream) SDL_UnlockAudioStream(audio_stream);
 	    /*
 	    Debug("Scheduled sound %d with delay %d\n",which,delay);
 	    */
@@ -318,7 +334,7 @@ load_sound_styles(int sound_wanted)
     /* do we even want sound? */
     if (!sound_wanted) goto nosound;
 
-    if (SDL_InitSubSystem(SDL_INIT_AUDIO)) {
+    if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
 	Debug("Couldn't initialize audio subsystem: %s\n",SDL_GetError());
 	goto nosound;
     }
@@ -326,13 +342,11 @@ load_sound_styles(int sound_wanted)
     memset(&current,0,sizeof(current));	/* clear memory */
 
     wanted.freq = 11025;
-    wanted.format = AUDIO_U8;
+    wanted.format = SDL_AUDIO_U8;
     wanted.channels = 1;
-    wanted.samples = 512; /* good low-latency value for callback */
-    wanted.callback = fill_audio;
-    wanted.userdata = NULL;
-    /* Open the audio device, forcing the desired format */
-    if (SDL_OpenAudio(&wanted, NULL) < 0) {
+    audio_stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK,
+	    &wanted, feed_audio, NULL);
+    if (!audio_stream) {
 	Debug("Couldn't open audio: %s\n",SDL_GetError());
 	goto nosound;
     }
@@ -370,7 +384,7 @@ load_sound_styles(int sound_wanted)
 	    closedir(my_dir);
 	    Calloc(retval.style[i],sound_style *,sizeof(sound_style));
 	    retval.style[i]->name = "No Sound";
-	    SDL_PauseAudio(0);	/* start playing sound! */
+	    SDL_ResumeAudioStreamDevice(audio_stream);	/* start playing sound! */
 	    return retval;
 	} else {
 	    PANIC("No sound styles [sounds/*.Sound] found.\n");

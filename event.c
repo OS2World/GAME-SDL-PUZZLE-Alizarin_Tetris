@@ -337,8 +337,8 @@ do_blank(SDL_Surface *screen, sound_style *ss[2], Grid g[], int P)
     if (State[P].draw) {
 	State[P].next_draw = SDL_GetTicks() + 1000;
 	State[P].draw_timeout = 1000;
-	SDL_FillRect(screen, &g[P].board, 
-		SDL_MapRGB(screen->format,32,32,32));
+	SDL_FillSurfaceRect(screen, &g[P].board, 
+		SDL_MapSurfaceRGB(screen,32,32,32));
 	SDL_UpdateSafe(screen, 1, &g[P].board);
     }  else {
 	State[P].next_draw += 1000;
@@ -1091,39 +1091,39 @@ you_win:
 		    return -1;
 		}
 	    } else switch (event.type) {
-		case SDL_KEYUP:
+		case SDL_EVENT_KEY_UP:
 		    /* "down" will not affect you again until you release
 		     * the down key and press it again */
-		    if (event.key.keysym.sym == SDLK_DOWN) {
+		    if (event.key.key == SDLK_DOWN) {
 			State[1].ready_for_fast = 1;
 			if (NUM_KEYBOARD == 1)
 			    State[0].ready_for_fast = 1;
 		    }
-		    else if (event.key.keysym.sym == SDLK_UP) {
+		    else if (event.key.key == SDLK_UP) {
 			State[1].ready_for_rotate = 1;
 			if (NUM_KEYBOARD == 1)
 			    State[0].ready_for_rotate = 1;
 		    }
-		    else if (event.key.keysym.sym == SDLK_w)
+		    else if (event.key.key == SDLK_W)
 			State[0].ready_for_rotate = 1;
-		    else if (event.key.keysym.sym == SDLK_s)
+		    else if (event.key.key == SDLK_S)
 			State[0].ready_for_fast = 1;
-		    else if (event.key.keysym.sym == SDLK_1) {
+		    else if (event.key.key == SDLK_1) {
 			P = 0;
 			goto you_win;
 		    }
-		    else if (event.key.keysym.sym == SDLK_2) {
+		    else if (event.key.key == SDLK_2) {
 			P = 0;
 			goto you_lose;
 		    }
-		    else if (event.key.keysym.sym == SDLK_3) {
+		    else if (event.key.key == SDLK_3) {
 			P = 1;
 			goto you_win;
 		    }
-		    else if (event.key.keysym.sym == SDLK_4) {
+		    else if (event.key.key == SDLK_4) {
 			P = 1;
 			goto you_lose;
-		    } else if (event.key.keysym.sym == SDLK_p && gametype != DEMO) {
+		    } else if (event.key.key == SDLK_P && gametype != DEMO) {
 			/* Pause it! */
 			tv_now = SDL_GetTicks();
 			paused = !paused;
@@ -1136,19 +1136,19 @@ you_win:
 
 		    break;
 
-		case SDL_KEYDOWN:
+		case SDL_EVENT_KEY_DOWN:
 		    {
-			int ks = event.key.keysym.sym;
+			int ks = event.key.key;
 			Q = -1;
 
 			/* keys for P=0 */
 			if (ks == SDLK_UP || ks == SDLK_DOWN ||
 				ks == SDLK_RIGHT || ks == SDLK_LEFT) {
 			    Q = 1;
-			} else if (ks == SDLK_w || ks == SDLK_s ||
-				ks == SDLK_a || ks == SDLK_d) {
+			} else if (ks == SDLK_W || ks == SDLK_S ||
+				ks == SDLK_A || ks == SDLK_D) {
 			    Q = 0;
-			} else if (ks == SDLK_q) {
+			} else if (ks == SDLK_Q) {
 			    if (sock == 0) {
 				adjust[0] = -1;
 				if (NUM_PLAYER == 2)
@@ -1168,8 +1168,8 @@ you_win:
 				adjust[0] = ADJUST_DOWN;
 			    }
 			} else if ((ks == SDLK_RETURN) && 
-                            ((event.key.keysym.mod & KMOD_LCTRL) ||
-                             (event.key.keysym.mod & KMOD_RCTRL))) {
+                            ((event.key.mod & SDL_KMOD_LCTRL) ||
+                             (event.key.mod & SDL_KMOD_RCTRL))) {
                           SDL_WM_ToggleFullScreen(screen);
                           break; 
                         } else break;
@@ -1179,32 +1179,32 @@ you_win:
 
 			Assert(Q == 0 || Q == 1);
 
-			if (event.key.keysym.sym != SDLK_DOWN &&
-				event.key.keysym.sym != SDLK_s)
+			if (event.key.key != SDLK_DOWN &&
+				event.key.key != SDLK_S)
 			    State[Q].fall_speed = 1;
 			if (!State[Q].accept_input) {
 			    break;
 			}
 		    /* only if we are accepting input */
-			switch (event.key.keysym.sym) {
-			    case SDLK_UP: case SDLK_w: 
+			switch (event.key.key) {
+			    case SDLK_UP: case SDLK_W: 
 				if (State[Q].ready_for_rotate)
 				    pos[Q].move = MOVE_ROTATE;
 				break;
-			    case SDLK_DOWN: case SDLK_s: 
+			    case SDLK_DOWN: case SDLK_S: 
 				if (State[Q].ready_for_fast)
 				    pos[Q].move = MOVE_DOWN;
 				break;
-			    case SDLK_LEFT: case SDLK_a: 
+			    case SDLK_LEFT: case SDLK_A: 
 				pos[Q].move = MOVE_LEFT; break;
-			    case SDLK_RIGHT: case SDLK_d: 
+			    case SDLK_RIGHT: case SDLK_D: 
 				pos[Q].move = MOVE_RIGHT; break;
 			    default: 
 				PANIC("unknown keypress");
 			}
 		    }
 		    break;
-		case SDL_QUIT:
+		case SDL_EVENT_QUIT:
 		    Debug("Window-manager exit request.\n");
 		    adjust[0] = -1;
 		    if (NUM_PLAYER == 2)
@@ -1212,8 +1212,6 @@ you_win:
 		    stop_playing_sound(ss[0],SOUND_CLOCK);
 		    if (NUM_PLAYER == 2) stop_playing_sound(ss[1],SOUND_CLOCK);
 		    return -1;
-		case SDL_SYSWMEVENT:
-		    break;
 	    } /* end: switch (event.type) */
 	} 
 

@@ -144,11 +144,11 @@ setup_radio(WalkRadio *wr)
     for (i=0; i<wr->n; i++) {
 	SDL_Color sc;
 
-	SDL_GetRGB(wr->text_color[0], screen->format, &sc.r, &sc.g, &sc.b);
+	SDL_GetRGB(wr->text_color[0], SDL_GetPixelFormatDetails(screen->format), SDL_GetSurfacePalette(screen), &sc.r, &sc.g, &sc.b);
 	wr->bitmap0[i] = TTF_RenderText_Blended(sfont, wr->label[i], sc);
 	Assert(wr->bitmap0[i]);
 
-	SDL_GetRGB(wr->text_color[1], screen->format, &sc.r, &sc.g, &sc.b);
+	SDL_GetRGB(wr->text_color[1], SDL_GetPixelFormatDetails(screen->format), SDL_GetSurfacePalette(screen), &sc.r, &sc.g, &sc.b);
 	wr->bitmap1[i] = TTF_RenderText_Blended(sfont, wr->label[i], sc);
 	Assert(wr->bitmap1[i]);
 
@@ -212,8 +212,8 @@ check_radio(WalkRadio *wr, int x, int y)
 void
 clear_radio(WalkRadio *wr)
 {
-    SDL_FillRect(widget_layer, &wr->area, int_black);
-    SDL_FillRect(screen, &wr->area, int_black);
+    SDL_FillSurfaceRect(widget_layer, &wr->area, int_black);
+    SDL_FillSurfaceRect(screen, &wr->area, int_black);
     SDL_BlitSurface(flame_layer, &wr->area, screen, &wr->area);
     SDL_BlitSurface(widget_layer, &wr->area, screen, &wr->area);
     SDL_UpdateSafe(screen, 1, &wr->area);
@@ -237,7 +237,7 @@ draw_radio(WalkRadio *wr, int state)
     wr->area.x = wr->x;
     wr->area.y = wr->y;
 
-    SDL_FillRect(widget_layer, &wr->area, wr->border_color[state]);
+    SDL_FillSurfaceRect(widget_layer, &wr->area, wr->border_color[state]);
 
     if (wr->n < RADIO_HEIGHT) {	/* draw them all */
 	start = 0;
@@ -261,12 +261,12 @@ draw_radio(WalkRadio *wr, int state)
 	int on = (wr->defaultchoice == i);
 	SDL_Rect text;
 
-	SDL_FillRect(widget_layer, &draw, wr->text_color[on]);
+	SDL_FillSurfaceRect(widget_layer, &draw, wr->text_color[on]);
 	draw.x += 2; draw.y += 2; draw.w -= 4; draw.h -= 4;
 	if (state || on) 
-	    SDL_FillRect(widget_layer, &draw, wr->face_color[on]);
+	    SDL_FillSurfaceRect(widget_layer, &draw, wr->face_color[on]);
 	else 
-	    SDL_FillRect(widget_layer, &draw, wr->border_color[on]);
+	    SDL_FillSurfaceRect(widget_layer, &draw, wr->border_color[on]);
 	draw.x += 3; draw.y += 3; draw.w -= 6; draw.h -= 6;
 
 	text.x = draw.x; text.y = draw.y;
@@ -316,7 +316,7 @@ int
 handle_radio_event(WalkRadioGroup *wrg, const SDL_Event *ev)
 {
     int i, ret;
-    if (ev->type == SDL_MOUSEBUTTONDOWN) {
+    if (ev->type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
 	for (i=0; i<wrg->n; i++) {
 	    if (check_radio(&wrg->wr[i], ev->button.x, ev->button.y)) {
 		if (i != wrg->cur) {
@@ -330,8 +330,8 @@ handle_radio_event(WalkRadioGroup *wrg, const SDL_Event *ev)
 		    return wrg->wr[i].defaultchoice;
 	    }
 	}
-    } else if (ev->type == SDL_KEYDOWN) {
-	switch (ev->key.keysym.sym) {
+    } else if (ev->type == SDL_EVENT_KEY_DOWN) {
+	switch (ev->key.key) {
 	    case SDLK_RETURN:
 		if (wrg->wr[wrg->cur].action) {
 		    ret = wrg->wr[wrg->cur].action(&wrg->wr[wrg->cur]);

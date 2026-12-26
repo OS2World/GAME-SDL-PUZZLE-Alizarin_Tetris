@@ -255,14 +255,14 @@ load_color_style(SDL_Surface * screen, const char *filename)
 	if (!imagebmp) 
 	    PANIC("cannot load [%s] in color style [%s]",buf,retval->name);
 	/* set the video colormap */
-	if ( imagebmp->format->palette != NULL ) {
+	if ( SDL_GetSurfacePalette(imagebmp) != NULL ) {
 	    SDL_SetColors(screen,
-		    imagebmp->format->palette->colors, 0,
-		    imagebmp->format->palette->ncolors);
+		    SDL_GetSurfacePalette(imagebmp)->colors, 0,
+		    SDL_GetSurfacePalette(imagebmp)->ncolors);
 	}
 	/* Convert the image to the video format (maps colors) */
 	retval->color[i] = SDL_DisplayFormat(imagebmp);
-	SDL_FreeSurface(imagebmp);
+	SDL_DestroySurface(imagebmp);
 	if ( !retval->color[i] ) 
 	    PANIC("could not convert [%s] in color style [%s]", 
 		buf, retval->name);
@@ -330,14 +330,14 @@ load_special(void)
 	imagebmp = SDL_LoadBMP(filename[i]);
 	if (!imagebmp) 
 	    PANIC("cannot load [%s], a required special piece",filename[i]);
-	if ( imagebmp->format->palette != NULL ) {
+	if ( SDL_GetSurfacePalette(imagebmp) != NULL ) {
 	    SDL_SetColors(screen,
-		    imagebmp->format->palette->colors, 0,
-		    imagebmp->format->palette->ncolors);
+		    SDL_GetSurfacePalette(imagebmp)->colors, 0,
+		    SDL_GetSurfacePalette(imagebmp)->ncolors);
 	}
 	/* Convert the image to the video format (maps colors) */
 	special_style.color[i] = SDL_DisplayFormat(imagebmp);
-	SDL_FreeSurface(imagebmp);
+	SDL_DestroySurface(imagebmp);
 	if ( !special_style.color[i] ) 
 	    PANIC("could not convert [%s], a required special piece",filename[i]);
     }
@@ -365,14 +365,14 @@ load_edges(void)
 	if (!imagebmp) 
 	    PANIC("cannot load [%s], a required edge",filename[i]);
 	/* set the video colormap */
-	if ( imagebmp->format->palette != NULL ) {
+	if ( SDL_GetSurfacePalette(imagebmp) != NULL ) {
 	    SDL_SetColors(screen,
-		    imagebmp->format->palette->colors, 0,
-		    imagebmp->format->palette->ncolors);
+		    SDL_GetSurfacePalette(imagebmp)->colors, 0,
+		    SDL_GetSurfacePalette(imagebmp)->ncolors);
 	}
 	/* Convert the image to the video format (maps colors) */
 	edge[i] = SDL_DisplayFormat(imagebmp);
-	SDL_FreeSurface(imagebmp);
+	SDL_DestroySurface(imagebmp);
 	if ( !edge[i] ) 
 	    PANIC("could not convert [%s], a required edge",filename[i]);
 

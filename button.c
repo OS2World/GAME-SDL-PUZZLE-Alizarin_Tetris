@@ -31,10 +31,10 @@ ATButton* button(char* text, Uint32 face_color0, Uint32 text_color0,
   ab->face_color[1] = face_color1;  
   ab->text_color[1] = text_color1;
   /* Copy the text */
-  SDL_GetRGB(text_color0, screen->format, &sc.r, &sc.g, &sc.b);
+  SDL_GetRGB(text_color0, SDL_GetPixelFormatDetails(screen->format), SDL_GetSurfacePalette(screen), &sc.r, &sc.g, &sc.b);
   ab->bitmap[0] = TTF_RenderText_Blended(font, text, sc);
   Assert(ab->bitmap[0]);
-  SDL_GetRGB(text_color1, screen->format, &sc.r, &sc.g, &sc.b);
+  SDL_GetRGB(text_color1, SDL_GetPixelFormatDetails(screen->format), SDL_GetSurfacePalette(screen), &sc.r, &sc.g, &sc.b);
   ab->bitmap[1]  = TTF_RenderText_Blended(font, text, sc);
   Assert(ab->bitmap[1]);
   /* Make the button bg */
@@ -50,11 +50,11 @@ ATButton* button(char* text, Uint32 face_color0, Uint32 text_color0,
  *********************************************************************PROTO*/
 void show_button(ATButton* ab, int state)
 {
-    SDL_FillRect(screen, &ab->area, ab->text_color[state]);
+    SDL_FillSurfaceRect(screen, &ab->area, ab->text_color[state]);
     SDL_UpdateSafe(screen, 1, &ab->area);
     ab->area.x += 2; ab->area.y += 2;
     ab->area.w -= 4; ab->area.h -= 4;
-    SDL_FillRect(screen, &ab->area, ab->face_color[state]);
+    SDL_FillSurfaceRect(screen, &ab->area, ab->face_color[state]);
     SDL_UpdateSafe(screen, 1, &ab->area);
     ab->area.x += 3; ab->area.y += 3;
     ab->area.w -= 6; ab->area.h -= 6;

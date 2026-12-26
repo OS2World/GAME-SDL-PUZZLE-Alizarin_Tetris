@@ -7,7 +7,16 @@
 #ifndef __DISPLAY_H
 #define __DISPLAY_H
 
-#include "SDL/SDL_ttf.h"
+#include <SDL3_ttf/SDL_ttf.h>
+/* SDL3_ttf takes the text length (0 = up to the NUL) and uses the colour's
+ * alpha, which SDL 1.2 ignored */
+static SDL_INLINE SDL_Surface *
+atris_render_text(TTF_Font *font, const char *text, SDL_Color color)
+{
+    color.a = 255;
+    return TTF_RenderText_Blended(font, text, 0, color);
+}
+#define TTF_RenderText_Blended(font, text, color) atris_render_text(font, text, color)
 
 SDL_Color color_white;
 SDL_Color color_black;

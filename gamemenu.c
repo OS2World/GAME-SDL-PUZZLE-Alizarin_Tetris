@@ -192,16 +192,16 @@ static int
 menu_handler(const SDL_Event *event) 
 {
     int retval;
-    if (event->type == SDL_KEYDOWN) {
-	switch (event->key.keysym.sym) {
-	    case SDLK_q: 
+    if (event->type == SDL_EVENT_KEY_DOWN) {
+	switch (event->key.key) {
+	    case SDLK_Q: 
 		start_playing = 1;
 		_local_gametype = gametype = QUIT;
 		return 1;
 
 	    case SDLK_RETURN:
-                if ((event->key.keysym.mod & KMOD_LCTRL) ||
-                    (event->key.keysym.mod & KMOD_RCTRL)) {
+                if ((event->key.mod & SDL_KMOD_LCTRL) ||
+                    (event->key.mod & SDL_KMOD_RCTRL)) {
                   SDL_WM_ToggleFullScreen(screen);
                   return 1;
                 }

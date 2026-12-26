@@ -142,7 +142,7 @@ SetFlamePalette(struct globaldata *gb, int f,int *ctab)
       if (g>255) g=255;
       if (b<0) b=0;
       if (b>255) b=255;
-      ctab[i]=SDL_MapRGB(gb->screen->format, (Uint8)r, (Uint8)g, (Uint8)b);
+      ctab[i]=SDL_MapSurfaceRGB(gb->screen, (Uint8)r, (Uint8)g, (Uint8)b);
     }
 }
 
@@ -226,7 +226,7 @@ XFDrawFlameBLOK(struct globaldata *g,int *f, int w, int ws, int h, int *ctab)
   unsigned char *cptr,*im,*p;
   
   /* get pointer to the image data */
-  if ( SDL_LockSurface(g->screen) < 0 )
+  if ( !SDL_LockSurface(g->screen) )
     return;
 
   /* copy the calculated flame array to the image buffer */
@@ -289,7 +289,7 @@ XFDrawFlameLACE(struct globaldata *g,int *f, int w, int ws, int h, int *ctab)
   unsigned char *cptr,*im,*p;
   
   /* get pointer to the image data */
-  if ( SDL_LockSurface(g->screen) < 0 )
+  if ( !SDL_LockSurface(g->screen) )
     return;
 
   /* copy the calculated flame array to the image buffer */
@@ -378,7 +378,7 @@ XFDrawFlame(struct globaldata *g,int *f, int w, int ws, int h, int *ctab)
   unsigned char *cptr,*im,*p;
   
   /* get pointer to the image data */
-  if ( SDL_LockSurface(g->screen) < 0 )
+  if ( !SDL_LockSurface(g->screen) )
     return;
 
   /* copy the calculated flame array to the image buffer */
