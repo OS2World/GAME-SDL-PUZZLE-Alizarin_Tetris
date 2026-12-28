@@ -1,5 +1,10 @@
 # GAME-SDL-PUZZLE-Alizarin_Tetris
 
+## 1.0.7r5 (SDL3)
+
+* **Ctrl+X** quits the game.
+* **Alt+Enter** switches between full screen and window.
+
 ## 1.0.7r4 (SDL3)
 
 * **Alt+Enter** switches between full screen and window.
